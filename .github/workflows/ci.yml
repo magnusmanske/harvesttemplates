@@ -35,6 +35,10 @@ jobs:
 
   audit:
     runs-on: ubuntu-latest
+    # audit-check publishes its result as a check run, which needs this permission.
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v4
       - uses: rustsec/audit-check@v2

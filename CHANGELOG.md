@@ -27,6 +27,8 @@ Add an entry under *Unreleased* with every change.
   active runs. Without the token nothing changes.
 
 ### Fixed
+- Updated the `cookie` and `url` crates to patched versions (RUSTSEC-2026-0594 and
+  RUSTSEC-2026-0592), which the dependency audit flagged.
 - Pages whose infobox contains named self-closing references (`<ref name="…" />`) are no
   longer reported as "template not found": stripping references could treat such a tag as an
   opening tag and delete everything up to the next `</ref>`, including the template's closing
