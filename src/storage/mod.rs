@@ -52,6 +52,47 @@ pub struct RowRecord {
     pub message: Option<String>,
 }
 
+/// A whitelisted sort key for the results table (#2); the mapping to a column
+/// name lives here so user input never reaches the SQL.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RowSort {
+    #[default]
+    Seq,
+    Title,
+    Item,
+    Field,
+    RawValue,
+    Value,
+    Status,
+}
+
+impl RowSort {
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "seq" => Self::Seq,
+            "title" => Self::Title,
+            "item" => Self::Item,
+            "field" => Self::Field,
+            "raw" => Self::RawValue,
+            "value" => Self::Value,
+            "status" => Self::Status,
+            _ => return None,
+        })
+    }
+
+    const fn column(self) -> &'static str {
+        match self {
+            Self::Seq => "seq",
+            Self::Title => "title",
+            Self::Item => "item",
+            Self::Field => "field",
+            Self::RawValue => "raw_value",
+            Self::Value => "value",
+            Self::Status => "status",
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RowUpdate<'a> {
     pub status: RowStatus,
@@ -270,10 +311,21 @@ impl Store {
         Ok(counts)
     }
 
-    /// A page of rows for display, optionally of one status.
-    pub async fn rows(&self, id: u64, status: Option<RowStatus>, offset: u32, limit: u32) -> Result<Vec<RowRecord>> {
+    /// A page of rows for display, optionally of one status, sorted by `sort`.
+    pub async fn rows(
+        &self,
+        id: u64,
+        status: Option<RowStatus>,
+        sort: RowSort,
+        descending: bool,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<RowRecord>> {
+        let direction = if descending { "DESC" } else { "ASC" };
+        let column = sort.column();
         let sql = format!(
-            "SELECT {ROW_COLUMNS} FROM run_row WHERE run_id = ? AND (? IS NULL OR status = ?) ORDER BY seq LIMIT ? OFFSET ?"
+            "SELECT {ROW_COLUMNS} FROM run_row WHERE run_id = ? AND (? IS NULL OR status = ?) \
+             ORDER BY {column} {direction}, seq {direction} LIMIT ? OFFSET ?"
         );
         let status = status.map(RowStatus::as_str);
         let rows: Vec<Row> = self.conn().await?.exec(sql, (id, status, status, limit, offset)).await?;

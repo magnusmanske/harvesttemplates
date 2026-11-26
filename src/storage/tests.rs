@@ -49,9 +49,9 @@ async fn runs_rows_and_shares() {
     assert_eq!(next[0].seq, 50);
     let counts = store.counts(id).await.unwrap();
     assert_eq!((counts.done, counts.skipped, counts.pending, counts.total()), (1, 1, 1198, 1200));
-    let done = store.rows(id, Some(RowStatus::Done), 0, 10).await.unwrap();
+    let done = store.rows(id, Some(RowStatus::Done), RowSort::Seq, false, 0, 10).await.unwrap();
     assert_eq!(done[0].item.as_deref(), Some("Q99"));
-    assert_eq!(store.rows(id, None, 1, 1).await.unwrap()[0].message.as_deref(), Some("no value"));
+    assert_eq!(store.rows(id, None, RowSort::Seq, false, 1, 1).await.unwrap()[0].message.as_deref(), Some("no value"));
 
     store.recover_after_restart().await.unwrap();
     assert_eq!(store.run(id).await.unwrap().unwrap().status, RunStatus::Paused);

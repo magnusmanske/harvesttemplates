@@ -5,8 +5,10 @@ use std::sync::LazyLock;
 use wikimisc::title::{self, Case};
 
 static COMMENTS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<!--.*?(?:-->|\z)").unwrap());
-static REFS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?is)<ref(?:\s[^>]*)?/>|<ref(?:\s[^>]*)?>.*?</ref\s*>").unwrap());
+// Self-closing refs (`<ref name="x" />`) must be matched lazily and before paired
+// refs: the greedy variant could swallow everything up to the next `</ref>`,
+// deleting content — even a template's closing `}}` — in between (#1).
+static REFS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<ref\b[^>]*?/>|<ref\b[^>]*?>.*?</ref\s*>").unwrap());
 
 /// Recognises transclusions of one template under any of its names.
 #[derive(Debug, Clone)]
@@ -188,6 +190,16 @@ mod tests {
     #[test]
     fn later_duplicates_win() {
         assert_eq!(get(&["X"], "{{X|a=1|a=2}}", "a").as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn self_closing_refs_do_not_swallow_the_template() {
+        // A named self-closing `<ref name="r" />` followed later by a paired ref
+        // must not be treated as an opening tag, or everything up to the next
+        // `</ref>` — including the template's closing `}}` — is deleted (#1).
+        let t =
+            "{{X\n| a = 1<ref name=\"r\" />\n| b = 2<ref name=\"r\" />\n}}\nText<ref name=\"z\">{{cite|y=1}}</ref>.";
+        assert_eq!(get(&["X"], t, "b").as_deref(), Some("2"));
     }
 
     #[test]

@@ -2,7 +2,7 @@ use super::{ApiError, ApiResult, SharedState};
 use crate::auth::{Editor, User, require_user};
 use crate::harvest::worker::{self, Mode, Worker};
 use crate::harvest::{Job, JobSpec, RowStatus, RunStatus};
-use crate::storage::{Owner, RowRecord, RunRecord};
+use crate::storage::{Owner, RowRecord, RowSort, RunRecord};
 use crate::wiki::site::host_for;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
@@ -67,6 +67,8 @@ async fn show(State(app): State<SharedState>, Path(id): Path<u64>) -> ApiResult<
 #[derive(Debug, Deserialize)]
 struct RowsQuery {
     status: Option<String>,
+    sort: Option<String>,
+    dir: Option<String>,
     #[serde(default)]
     offset: u32,
     limit: Option<u32>,
@@ -81,8 +83,17 @@ async fn rows(
         None | Some("") => None,
         Some(s) => Some(RowStatus::parse(s).ok_or_else(|| ApiError::bad_request(format!("unknown status {s}")))?),
     };
+    let sort = match q.sort.as_deref() {
+        None | Some("") => RowSort::Seq,
+        Some(s) => RowSort::parse(s).ok_or_else(|| ApiError::bad_request(format!("unknown sort {s}")))?,
+    };
+    let descending = match q.dir.as_deref() {
+        None | Some("") | Some("asc") => false,
+        Some("desc") => true,
+        Some(d) => return Err(ApiError::bad_request(format!("unknown direction {d}"))),
+    };
     let limit = q.limit.unwrap_or(100).min(MAX_ROWS_PER_PAGE);
-    Ok(Json(app.store.rows(id, status, q.offset, limit).await?))
+    Ok(Json(app.store.rows(id, status, sort, descending, q.offset, limit).await?))
 }
 
 async fn csv_log(State(app): State<SharedState>, Path(id): Path<u64>) -> Result<impl IntoResponse, ApiError> {
@@ -91,7 +102,7 @@ async fn csv_log(State(app): State<SharedState>, Path(id): Path<u64>) -> Result<
     csv.write_record(["page_id", "title", "item", "status", "raw_value", "value", "message"])
         .map_err(anyhow::Error::from)?;
     for offset in (0..).step_by(CSV_PAGE as usize) {
-        let rows = app.store.rows(id, None, offset, CSV_PAGE).await?;
+        let rows = app.store.rows(id, None, RowSort::Seq, false, offset, CSV_PAGE).await?;
         for r in &rows {
             let fields = [
                 &r.page_id.to_string(),

@@ -19,11 +19,18 @@ Add an entry under *Unreleased* with every change.
   recognised in any letter case; HTTP 408 is retried too; logs go to stderr.
 
 ### Added
+- The results table can be sorted by page, item, property, template value, value or result;
+  the whole run is sorted, not just the visible page. Click a column header to toggle the
+  direction (#2).
 - Health and metrics go to the Buggregator service dashboard when `DASHBOARD_TOKEN` is set:
   requests, runs by phase and outcome, rows (edits made, skipped, errors), edit back-offs, and
   active runs. Without the token nothing changes.
 
 ### Fixed
+- Pages whose infobox contains named self-closing references (`<ref name="…" />`) are no
+  longer reported as "template not found": stripping references could treat such a tag as an
+  opening tag and delete everything up to the next `</ref>`, including the template's closing
+  `}}` (#1).
 - The "distinct values" and "conflicts with" constraint checks now find Commons files whose
   names contain spaces: the query spelled them with `_`, where WDQS stores `%20`.
 - `--dev-user` is also refused in Toolforge build-service containers, which lack the

@@ -2,7 +2,7 @@ use super::*;
 use crate::auth::{OAuth, Token};
 use crate::config::{OauthConfig, Secret};
 use crate::harvest::JobSpec;
-use crate::storage::Owner;
+use crate::storage::{Owner, RowSort};
 use crate::test_support::{mock, test_app, test_store, world};
 use crate::value::TransformSpec;
 use serde_json::json;
@@ -78,7 +78,7 @@ async fn load_preview_and_edit() {
 
     let claim = app.runs.claim(run_id, OWNER, 2).unwrap();
     Worker::new(app.clone(), run.clone(), prepare().await.unwrap(), Mode::Preview, claim).run().await;
-    let row = &app.store.rows(run_id, None, 0, 10).await.unwrap()[0];
+    let row = &app.store.rows(run_id, None, RowSort::Seq, false, 0, 10).await.unwrap()[0];
     assert_eq!((row.status, row.value.as_deref()), (RowStatus::Ready, Some("tt0111161")));
     assert_eq!(app.store.run(run_id).await.unwrap().unwrap().status, RunStatus::Ready);
     assert!(
@@ -93,7 +93,7 @@ async fn load_preview_and_edit() {
     let claim = app.runs.claim(run_id, OWNER, 2).unwrap();
     let mode = Mode::Edit(Box::new(editor(&server.uri())));
     Worker::new(app.clone(), run, prepare().await.unwrap(), mode, claim).run().await;
-    let row = &app.store.rows(run_id, None, 0, 10).await.unwrap()[0];
+    let row = &app.store.rows(run_id, None, RowSort::Seq, false, 0, 10).await.unwrap()[0];
     assert_eq!((row.status, row.item.as_deref()), (RowStatus::Done, Some("Q1")));
     let run = app.store.run(run_id).await.unwrap().unwrap();
     assert_eq!(run.status, RunStatus::Done);
@@ -144,7 +144,7 @@ async fn two_properties_from_one_template() {
     assert_eq!(run.excluded.as_ref().unwrap()["already_set"], 0, "no pre-filter with several properties");
     let claim = app.runs.claim(run_id, OWNER, 2).unwrap();
     Worker::new(app.clone(), run, Job::prepare(&app.clients, spec).await.unwrap(), Mode::Preview, claim).run().await;
-    let rows = app.store.rows(run_id, None, 0, 10).await.unwrap();
+    let rows = app.store.rows(run_id, None, RowSort::Seq, false, 0, 10).await.unwrap();
     let got: Vec<(u8, RowStatus, Option<&str>)> =
         rows.iter().map(|r| (r.field, r.status, r.value.as_deref())).collect();
     assert_eq!(got, [(0, RowStatus::Ready, Some("tt0111161")), (1, RowStatus::Ready, Some("Q90"))]);

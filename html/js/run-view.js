@@ -26,6 +26,8 @@ export default {
     const otherWikis = ref(null); // null: not loaded; then a list
     const filter = ref('');
     const offset = ref(0);
+    const sort = ref('');
+    const dir = ref('asc');
     const error = ref('');
     let timer = null;
 
@@ -52,7 +54,8 @@ export default {
           properties.value = await Promise.all(ids.map((p) => api(`/property/${p}`).catch(() => ({ id: p }))));
         }
         const status = filter.value ? `&status=${filter.value}` : '';
-        rows.value = await api(`/runs/${props.id}/rows?offset=${offset.value}&limit=${PAGE_SIZE}${status}`);
+        const order = sort.value ? `&sort=${sort.value}&dir=${dir.value}` : '';
+        rows.value = await api(`/runs/${props.id}/rows?offset=${offset.value}&limit=${PAGE_SIZE}${status}${order}`);
         error.value = '';
       } catch (e) {
         error.value = e.message;
@@ -103,15 +106,29 @@ export default {
       }
     }
 
+    /** Sort by `key`, toggling direction on a second click (#2). */
+    function toggleSort(key) {
+      if (sort.value === key) dir.value = dir.value === 'asc' ? 'desc' : 'asc';
+      else { sort.value = key; dir.value = 'asc'; }
+    }
+
+    /** The arrow for a column header, or '' when it is not the sort column. */
+    function sortArrow(key) {
+      if (sort.value !== key) return '';
+      return dir.value === 'asc' ? ' ▲' : ' ▼';
+    }
+
     watch(filter, () => { offset.value = 0; refresh(); });
+    watch([sort, dir], () => { offset.value = 0; refresh(); });
     watch(offset, refresh);
     watch(() => props.id, refresh);
     onMounted(refresh);
     onUnmounted(() => { clearTimeout(timer); document.title = 'Harvest Templates'; });
 
     return {
-      info, run, counts, total, rows, filter, offset, error, busy, isOwner, canWork, progress, excluded, FILTERS, PAGE_SIZE,
+      info, run, counts, total, rows, filter, offset, sort, dir, error, busy, isOwner, canWork, progress, excluded, FILTERS, PAGE_SIZE,
       refresh, share, login, otherWikis, toggleOtherWikis, otherWikiUrl, pageUrl, entityUrl, editGroupUrl, formatTime, statusColor, rowStatusLabel, properties, valueUrl,
+      toggleSort, sortArrow,
       preview: () => act('preview'),
       start: () => act('start', `Add up to ${(counts.value.pending + counts.value.ready).toLocaleString()} statements to Wikidata as ${user.value}?`),
       stop: () => act('stop'),
@@ -178,7 +195,14 @@ export default {
   </ul>
   <div class="table-responsive">
     <table class="table table-sm ht-rows mb-1">
-      <thead><tr><th>Page</th><th>Item</th><th v-if="properties.length > 1">Property</th><th>Template value</th><th>Value</th><th>Result</th></tr></thead>
+      <thead><tr>
+        <th class="ht-sortable" @click="toggleSort('title')">Page{{ sortArrow('title') }}</th>
+        <th class="ht-sortable" @click="toggleSort('item')">Item{{ sortArrow('item') }}</th>
+        <th v-if="properties.length > 1" class="ht-sortable" @click="toggleSort('field')">Property{{ sortArrow('field') }}</th>
+        <th class="ht-sortable" @click="toggleSort('raw')">Template value{{ sortArrow('raw') }}</th>
+        <th class="ht-sortable" @click="toggleSort('value')">Value{{ sortArrow('value') }}</th>
+        <th class="ht-sortable" @click="toggleSort('status')">Result{{ sortArrow('status') }}</th>
+      </tr></thead>
       <tbody>
         <tr v-for="r in rows" :key="r.seq" :class="'ht-row-' + r.status">
           <td><a :href="pageUrl(info.host, r.title)" target="_blank" rel="noopener">{{ r.title }}</a></td>

@@ -32,7 +32,7 @@ Mutating requests from other origins are refused.
 | `POST /api/runs` `{"spec": JobSpec, "share_id": null}` | Login required. Validates, then loads in the background. `{"id": 1}` |
 | `GET /api/runs` | Your runs, newest first. |
 | `GET /api/runs/{id}` | `run` (spec, status, editgroup, excluded, message, timestamps), `counts` by row status, `active`, `permalink` |
-| `GET /api/runs/{id}/rows?status=error&offset=0&limit=100` | Rows (max 500 per page): seq, page_id, title, item, status, raw_value, value, message |
+| `GET /api/runs/{id}/rows?status=error&sort=title&dir=asc&offset=0&limit=100` | Rows (max 500 per page): seq, page_id, title, item, status, raw_value, value, message. `sort` is one of `seq`, `title`, `item`, `field`, `raw`, `value`, `status`; `dir` is `asc` or `desc`. |
 | `GET /api/runs/{id}/log.csv` | All rows as CSV. |
 | `POST /api/runs/{id}/preview` | Owner only. Evaluate pending rows without editing. |
 | `POST /api/runs/{id}/start` | Owner only. Edit pending and previewed rows as you. |
