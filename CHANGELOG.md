@@ -19,6 +19,10 @@ Add an entry under *Unreleased* with every change.
   recognised in any letter case; HTTP 408 is retried too; logs go to stderr.
 
 ### Added
+- **Export CSV** on a run previews every pending page without editing, then downloads
+  the results, so a harvest can go to a spreadsheet or OpenRefine instead of Wikidata
+  (#3). The CSV now also names the property of each row, which keeps runs with several
+  properties usable outside the tool.
 - The results table can be sorted by page, item, property, template value, value or result;
   the whole run is sorted, not just the visible page. Click a column header to toggle the
   direction (#2).

@@ -30,6 +30,8 @@ export default {
     const dir = ref('asc');
     const error = ref('');
     let timer = null;
+    let downloadAfterPreview = false;
+    const exporting = ref(false);
 
     const run = computed(() => info.value?.run);
     const counts = computed(() => info.value?.counts ?? {});
@@ -57,6 +59,12 @@ export default {
         const order = sort.value ? `&sort=${sort.value}&dir=${dir.value}` : '';
         rows.value = await api(`/runs/${props.id}/rows?offset=${offset.value}&limit=${PAGE_SIZE}${status}${order}`);
         error.value = '';
+        if (downloadAfterPreview && !info.value.active) {
+          downloadAfterPreview = false;
+          exporting.value = false;
+          if (run.value.status === 'ready') downloadLog();
+          else error.value = run.value.message || 'the preview did not finish';
+        }
       } catch (e) {
         error.value = e.message;
       }
@@ -71,6 +79,26 @@ export default {
         await api(`/runs/${props.id}/${action}`, { method: 'POST' });
         setTimeout(refresh, 500);
       } catch (e) {
+        error.value = e.message;
+      }
+    }
+
+    const csvUrl = computed(() => `/api/runs/${props.id}/log.csv`);
+    const downloadLog = () => { location.href = csvUrl.value; };
+
+    /** Preview pending rows without editing, then download the CSV (#3). */
+    async function exportCsv() {
+      if (!user.value) return login();
+      if (info.value.active || exporting.value) return;
+      if (!counts.value.pending) return downloadLog();
+      downloadAfterPreview = true;
+      exporting.value = true;
+      try {
+        await api(`/runs/${props.id}/preview`, { method: 'POST' });
+        setTimeout(refresh, 500);
+      } catch (e) {
+        downloadAfterPreview = false;
+        exporting.value = false;
         error.value = e.message;
       }
     }
@@ -132,6 +160,7 @@ export default {
       preview: () => act('preview'),
       start: () => act('start', `Add up to ${(counts.value.pending + counts.value.ready).toLocaleString()} statements to Wikidata as ${user.value}?`),
       stop: () => act('stop'),
+      exportCsv, exporting, csvUrl,
     };
   },
   template: `
@@ -165,9 +194,11 @@ export default {
       <button class="btn btn-outline-primary" :disabled="!canWork || counts.pending === 0" @click="preview" title="check every page without editing">Preview</button>
       <button class="btn btn-primary" :disabled="!canWork" @click="start">Start editing</button>
       <button class="btn btn-outline-danger" :disabled="!info.active" @click="stop">Stop</button>
+      <button class="btn btn-outline-secondary" :disabled="info.active || exporting" @click="exportCsv"
+              title="check every page without editing, then download the results as CSV">{{ exporting ? 'Preparing CSV…' : 'Export CSV' }}</button>
     </template>
     <button v-else-if="!user" class="btn btn-outline-primary" @click="login">Log in</button>
-    <a class="btn btn-outline-secondary" :href="'/api/runs/' + run.id + '/log.csv'">Download log</a>
+    <a class="btn btn-outline-secondary" :href="csvUrl">Download log</a>
     <a class="btn btn-outline-secondary" :href="'/?' + info.permalink">Edit as new run</a>
     <button class="btn btn-outline-secondary" @click="share">Share publicly</button>
     <a v-if="counts.done" class="btn btn-outline-secondary" :href="editGroupUrl(run.editgroup)" target="_blank" rel="noopener">Edit group</a>

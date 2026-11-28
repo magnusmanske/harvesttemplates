@@ -97,23 +97,14 @@ async fn rows(
 }
 
 async fn csv_log(State(app): State<SharedState>, Path(id): Path<u64>) -> Result<impl IntoResponse, ApiError> {
-    app.store.run(id).await?.ok_or(ApiError::NotFound)?;
+    let run = app.store.run(id).await?.ok_or(ApiError::NotFound)?;
     let mut csv = csv::Writer::from_writer(vec![]);
-    csv.write_record(["page_id", "title", "item", "status", "raw_value", "value", "message"])
+    csv.write_record(["page_id", "title", "item", "property", "status", "raw_value", "value", "message"])
         .map_err(anyhow::Error::from)?;
     for offset in (0..).step_by(CSV_PAGE as usize) {
         let rows = app.store.rows(id, None, RowSort::Seq, false, offset, CSV_PAGE).await?;
         for r in &rows {
-            let fields = [
-                &r.page_id.to_string(),
-                &r.title,
-                opt(&r.item),
-                r.status.as_str(),
-                opt(&r.raw_value),
-                opt(&r.value),
-                opt(&r.message),
-            ];
-            csv.write_record(fields).map_err(anyhow::Error::from)?;
+            csv.write_record(csv_fields(&run.spec, r)).map_err(anyhow::Error::from)?;
         }
         if rows.len() < CSV_PAGE as usize {
             break;
@@ -125,6 +116,25 @@ async fn csv_log(State(app): State<SharedState>, Path(id): Path<u64>) -> Result<
         [(header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, disposition)],
         body,
     ))
+}
+
+/// One CSV line. A run can harvest several properties (#111), so each row names its own.
+fn csv_fields(spec: &JobSpec, row: &RowRecord) -> Vec<String> {
+    let property = match row.field {
+        0 => spec.property.map(|p| p.to_string()),
+        field => spec.extra_properties.get(usize::from(field) - 1).map(|e| e.property.to_string()),
+    };
+    [
+        row.page_id.to_string(),
+        row.title.clone(),
+        opt(&row.item).to_string(),
+        property.unwrap_or_default(),
+        row.status.as_str().to_string(),
+        opt(&row.raw_value).to_string(),
+        opt(&row.value).to_string(),
+        opt(&row.message).to_string(),
+    ]
+    .to_vec()
 }
 
 fn opt(s: &Option<String>) -> &str {
@@ -170,4 +180,37 @@ async fn owned_run(app: &SharedState, id: u64, user: &User) -> Result<RunRecord,
         return Err(ApiError::Forbidden("this is someone else's run".into()));
     }
     Ok(run)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::harvest::spec::ExtraProperty;
+    use wikimisc::entity_id::PropertyId;
+
+    fn row(field: u8) -> RowRecord {
+        RowRecord {
+            seq: 0,
+            page_id: 42,
+            title: "Page".into(),
+            item: Some("Q1".into()),
+            field,
+            status: RowStatus::Ready,
+            raw_value: Some("raw".into()),
+            value: Some("value".into()),
+            message: None,
+        }
+    }
+
+    #[test]
+    fn csv_names_the_property_of_each_field() {
+        let spec = JobSpec {
+            property: Some(PropertyId::new(345)),
+            extra_properties: vec![ExtraProperty { property: PropertyId::new(19), parameters: vec![] }],
+            ..Default::default()
+        };
+        assert_eq!(csv_fields(&spec, &row(0))[3], "P345");
+        assert_eq!(csv_fields(&spec, &row(1))[3], "P19");
+        assert_eq!(csv_fields(&spec, &row(2))[3], "");
+    }
 }

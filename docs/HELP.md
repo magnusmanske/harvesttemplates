@@ -11,7 +11,9 @@ exact page revision. See [Examples](EXAMPLES.md) to get started.
 2. **Load pages.** You need to log in. The tool collects the candidate pages
    and tells you how many were left out, and why.
 3. **Preview** (recommended). Every page is checked, nothing is edited. Rows
-   that would be added are marked *would add*.
+   that would be added are marked *would add*. To keep the result instead of
+   editing Wikidata, use **Export CSV**: it previews the pending pages and
+   downloads the rows.
 4. **Start editing.** Edits are made in your name, about one per second. Each
    page is checked again right before its edit.
 5. **Stop** whenever you like; **Start editing** continues where it stopped.
@@ -67,9 +69,11 @@ checked; untick others you want to ignore.
 | skipped | Nothing to do: no item, no template, no value, or the item already has it. |
 | error | The value could not be used, broke a constraint, or Wikidata refused the edit. The message says which. |
 
-**Download log** saves all rows as CSV. **Edit group** lists all edits of the
-run, where they can be reviewed or undone. Every message is explained in
-[the pipeline documentation](HARVEST_PIPELINE.md#messages).
+**Download log** saves all rows as CSV. **Export CSV** previews every pending page
+without editing, then downloads the same CSV; use it to clean the values in a
+spreadsheet or OpenRefine, with nothing written to Wikidata. **Edit group** lists
+all edits of the run, where they can be reviewed or undone. Every message is
+explained in [the pipeline documentation](HARVEST_PIPELINE.md#messages).
 
 ## Sharing
 
