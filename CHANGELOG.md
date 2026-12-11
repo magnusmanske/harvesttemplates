@@ -31,6 +31,8 @@ Add an entry under *Unreleased* with every change.
   active runs. Without the token nothing changes.
 
 ### Fixed
+- Deployments and restarts no longer drop requests: on SIGTERM/SIGINT the server finishes
+  the requests in flight before exiting, then sends the final dashboard report.
 - Updated the `cookie` and `url` crates to patched versions (RUSTSEC-2026-0594 and
   RUSTSEC-2026-0592), which the dependency audit flagged.
 - Pages whose infobox contains named self-closing references (`<ref name="…" />`) are no

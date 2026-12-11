@@ -75,7 +75,8 @@ fn header_layer(name: header::HeaderName, value: &'static str) -> SetResponseHea
 pub async fn serve(state: SharedState, port: u16) -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     tracing::info!("listening on http://{}", listener.local_addr()?);
-    axum::serve(listener, router(state)).await?;
+    // Drains in-flight requests on SIGTERM/SIGINT, then sends the final dashboard push.
+    wikimisc::server::serve(listener, router(state)).await?;
     Ok(())
 }
 

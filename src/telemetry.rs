@@ -5,10 +5,11 @@ use wikimisc::metrics::{counter, gauge};
 use wikimisc::telemetry::Telemetry;
 
 /// Starts pushing to the dashboard (token from `$DASHBOARD_TOKEN`). Optional: without a token,
-/// or on any error, the service just runs without it. On SIGTERM/SIGINT it sends a final push
-/// and exits; interrupted runs are paused by `recover_after_restart` as before.
+/// or on any error, the service just runs without it. Signals are left to `server::serve`,
+/// which drains in-flight requests on SIGTERM/SIGINT and then sends the final push; interrupted
+/// runs are paused by `recover_after_restart` as before.
 pub fn start() {
-    Telemetry::builder("web").version(env!("CARGO_PKG_VERSION")).install_or_log();
+    Telemetry::builder("web").version(env!("CARGO_PKG_VERSION")).handle_signals(false).install_or_log();
 }
 
 /// A run's task ended. `phase` is `load`, `preview` or `edit`; `status` a `RunStatus` name.
