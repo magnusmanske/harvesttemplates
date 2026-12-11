@@ -20,8 +20,7 @@ the long-standing problems:
 
 > **Status:** phases 1 and 2 of [the plan](PLAN.md) are done: everything the
 > original did, plus qualifiers, coordinates, units, PetScan/SPARQL filters and
-> more. Loading and preview are verified on live wikis; editing is tested
-> against mocks only so far. Not deployed yet.
+> more. Deployed at <https://harvesttemplates.toolforge.org/>.
 
 ## Documentation
 

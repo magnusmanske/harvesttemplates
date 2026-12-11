@@ -17,7 +17,10 @@ export function valueUrl(property, value) {
     case 'wikibase-item': return entityUrl(main);
     case 'commonsMedia': return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(main.replaceAll(' ', '_'))}`;
     case 'url': return /^https?:\/\//.test(main) ? main : null;
-    case 'external-id': return property.formatter_url?.replaceAll('$1', encoded) ?? null;
+    case 'external-id': {
+      const formatter = property.formatter_url ?? '';
+      return /^https?:\/\//.test(formatter) ? formatter.replaceAll('$1', encoded) : null;
+    }
     default: return null;
   }
 }

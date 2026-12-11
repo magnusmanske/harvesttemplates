@@ -33,8 +33,11 @@ Add an entry under *Unreleased* with every change.
 ### Fixed
 - Deployments and restarts no longer drop requests: on SIGTERM/SIGINT the server finishes
   the requests in flight before exiting, then sends the final dashboard report.
-- Updated the `cookie` and `url` crates to patched versions (RUSTSEC-2026-0594 and
-  RUSTSEC-2026-0592), which the dependency audit flagged.
+- Updated the `cookie` and `url` crates (RUSTSEC-2026-0594, RUSTSEC-2026-0592) and
+  `serde_json`, `serde` and `pin-project-lite` (RUSTSEC-2026-0659, RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650), which the dependency audit flagged, including yanked releases.
+- Links for external-id values are only made when the property's formatter URL uses
+  http(s), so a non-web formatter URL cannot become a clickable link.
 - Pages whose infobox contains named self-closing references (`<ref name="…" />`) are no
   longer reported as "template not found": stripping references could treat such a tag as an
   opening tag and delete everything up to the next `</ref>`, including the template's closing

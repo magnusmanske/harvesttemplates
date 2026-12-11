@@ -378,7 +378,7 @@ Multi‑wiki/template/property specs, testwikis, history check, i18n, optional s
 | `docs/LOCAL_DEV.md` | Tunnels, config, `--dev-auth`, API page source, running tests |
 | `docs/DEPLOY.md` | Toolforge build service, config path, OAuth consumer, restart, logs |
 | `docs/DECISIONS.md` | D1–D10 above as short ADRs, appended as decisions change |
-| `CONTRIBUTING.md` | Code style (CLAUDE.md rules), how to add a datatype/constraint/page source |
+| `CONTRIBUTING.md` | Code style (AGENTS.md rules), how to add a datatype/constraint/page source |
 
 Code comments: doc comments on public items say *why*; no narrating comments.
 
